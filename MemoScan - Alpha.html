@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>MemoScan</title>
+  <style>
+    body
+    {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Comic Sans MS', 'Arial', sans-serif;
+      color: white;
+      height: 100vh;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(to top, #a1c4fd, #c2e9fb);
+    }
+
+    body::before
+    {
+      content: "";
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 10% 20%, #ffd6e8, transparent 40%),
+                  radial-gradient(circle at 80% 30%, #fff5ba, transparent 40%),
+                  radial-gradient(circle at 50% 70%, #c1fba4, transparent 40%);
+      animation: fondoAnimado 20s linear infinite;
+      z-index: -2;
+    }
+
+    @keyframes fondoAnimado
+    {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-10%, -10%) scale(1.05); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes parpadeoEstrella
+    {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    @keyframes fadeInDown
+    {
+      from
+      {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to
+      {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1
+    {
+      animation: fadeInDown 1s ease;
+      font-size: 48px;
+      color: #ff69b4;
+      text-shadow: 2px 2px #fff;
+      margin-bottom: 30px;
+    }
+
+    .estrella {
+      animation: parpadeoEstrella 2s ease-in-out infinite;
+    }
+
+    .decoracion {
+      position: absolute;
+      z-index: -1;
+    }
+
+    .estrella, .globo, .nube {
+      position: absolute;
+      animation: flotar 10s infinite ease-in-out alternate;
+    }
+
+    .estrella {
+      width: 60px;
+      height: 60px;
+      background: yellow;
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    }
+
+    .globo {
+      width: 40px;
+      height: 60px;
+      background: pink;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      box-shadow: inset 0 -5px 0 rgba(0,0,0,0.1);
+    }
+
+    .nube {
+      width: 100px;
+      height: 60px;
+      background: white;
+      border-radius: 50px;
+    }
+
+    .nube::before, .nube::after {
+      content: '';
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+
+    .nube::before {
+      width: 60px;
+      height: 60px;
+      left: -30px;
+      top: 0;
+    }
+
+    .nube::after {
+      width: 60px;
+      height: 60px;
+      right: -30px;
+      top: 0;
+    }
+
+    @keyframes flotar {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-20px); }
+    }
+
+    #color-box {
+      width: 220px;
+      height: 220px;
+      border-radius: 30px;
+      margin-bottom: 20px;
+      transition: background-color 0.5s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: bold;
+      color: black;
+      text-shadow: 1px 1px 2px white;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      background-color: white;
+    }
+
+    .flash {
+      animation: flashAnimation 1s ease-out;
+    }
+
+    @keyframes flashAnimation {
+      0% { box-shadow: 0 0 0px white; transform: scale(1); }
+      50% { box-shadow: 0 0 50px 20px white; transform: scale(1.1); }
+      100% { box-shadow: 0 0 0px white; transform: scale(1); }
+    }
+
+    #status {
+      font-size: 20px;
+      color: #333;
+      background: #fff8dc;
+      padding: 10px 20px;
+      border-radius: 20px;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      margin-bottom: 10px;
+    }
+
+    #camera {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 160px;
+      height: 120px;
+      background: black;
+      border: 2px solid white;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #camera video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #start-button {
+      padding: 12px 24px;
+      font-size: 20px;
+      border: none;
+      background-color: #32cd32;
+      color: white;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    #start-button:hover {
+      background-color: #28a428;
+    }
+
+    #start-button.hidden {
+      display: none;
+    }
+
+    .fallo {
+        animation: falloAnimacion 1s ease-out;
+        border: 4px solid red;
+      }
+
+      @keyframes falloAnimacion {
+        0% { box-shadow: 0 0 0px red; transform: scale(1); }
+        50% { box-shadow: 0 0 25px 10px red; transform: scale(1.05); }
+        100% { box-shadow: 0 0 0px red; transform: scale(1); }
+      }
+
+      #score {
+        font-size: 22px;
+        background-color: #fff;
+        color: #444;
+        padding: 8px 16px;
+        border-radius: 20px;
+        margin-bottom: 10px;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      }
+  </style>
+</head>
+<body>
+  
+  <div class="decoracion estrella" style="top: 120px; left: 60px;"></div>
+  <div class="decoracion estrella" style="top: 120px; right: 80px;"></div>
+  <div class="decoracion globo" style="bottom: 30px; left: 100px;"></div>
+  <div class="decoracion globo" style="bottom: 50px; right: 50px;"></div>
+  <div class="decoracion nube" style="top: 200px; left: 200px;"></div>
+  <div class="decoracion nube" style="top: 300px; right: 150px;"></div>
+
+  <img src="Logo_MemoScan Sin fondo.png" alt="MemoScan Logo" style="width: 300px; max-width: 90%;">
+  <div id="camera">
+    <video id="video" autoplay muted playsinline></video>
+  </div>
+
+  <div id="color-box">Esperando...</div>
+  <div id="status">Presiona "Empezar juego"</div>
+  <div id="score">Puntos: 0</div>
+  <button id="start-button">Empezar juego</button>
+
+  <audio id="success-sound" src="siguiente-nivel.ogg" preload="auto"></audio>
+  <audio id="error-sound" src="fallo.ogg" preload="auto"></audio>
+
+  <audio id="audio-blanco" src="Scanea el color Blanco.m4a" preload="auto"></audio>
+  <audio id="audio-negro" src="Scanea el color Negro.m4a" preload="auto"></audio>
+  <audio id="audio-amarillo" src="Scanea el color Amarillo.m4a" preload="auto"></audio>
+  <audio id="audio-azul" src="Scanea el color Azul.mp3" preload="auto"></audio>
+  <audio id="audio-cafe" src="Scanea el color Cafe.m4a" preload="auto"></audio>
+  <audio id="audio-morado" src="Scanea el color Morado.m4a" preload="auto"></audio>
+  <audio id="audio-naranja" src="Scanea el color Naranja.m4a" preload="auto"></audio>
+  <audio id="audio-rojo" src="Scanea el color Rojo.mp3" preload="auto"></audio>
+  <audio id="audio-rosa" src="Scanea el color Rosa.m4a" preload="auto"></audio>
+  <audio id="audio-verde" src="Scanea el color Verde.mp3" preload="auto"></audio>
+
+  <script src="jsQR.js"></script>
+  <script src="confetti.browser.min.js"></script>
+
+  <script>
+    const colorBox = document.getElementById('color-box');
+    const statusText = document.getElementById('status');
+    const video = document.getElementById('video');
+    const startButton = document.getElementById('start-button');
+    const scoreDisplay = document.getElementById('score');
+    const successSound = document.getElementById('success-sound');
+    const errorSound = document.getElementById('error-sound');
+
+    const colores = [
+      { color: 'green', label: 'VERDE' },
+      { color: 'red', label: 'ROJO' },
+      { color: 'yellow', label: 'AMARILLO' },
+      { color: 'blue', label: 'AZUL' },
+      { color: 'orange', label: 'NARANJA' },
+      { color: 'pink', label: 'ROSA' },
+      { color: 'purple', label: 'MORADO' },
+      { color: '#8b4513', label: 'CAFÉ' },
+      { color: 'black', label: 'NEGRO' },
+      { color: 'white', label: 'BLANCO' }
+    ];
+
+    let colorActual = '';
+    let cooldownActivo = true;
+    let escaneando = false;
+    let puntuacion = 0;
+    let nombreJugador = '';
+    let ultimoColor = '';
+    let repeticionesConsecutivas = 0;
+
+    function cambiarColorAleatorio() {
+      let nuevoColor;
+      do {
+        const seleccion = colores[Math.floor(Math.random() * colores.length)];
+        nuevoColor = seleccion.color;
+        // Verifica si se repite
+    if (nuevoColor === ultimoColor) {
+      repeticionesConsecutivas++;
+    } else {
+      repeticionesConsecutivas = 1;
+    }
+
+    if (repeticionesConsecutivas > 2) {
+      // Forzar un color diferente
+      const coloresFiltrados = colores.filter(c => c.color !== ultimoColor);
+      const nuevaSeleccion = coloresFiltrados[Math.floor(Math.random() * coloresFiltrados.length)];
+      nuevoColor = nuevaSeleccion.color;
+      repeticionesConsecutivas = 1; // Reiniciar el contador
+    }
+
+    // Guardar color y label actual
+    colorActual = nuevoColor;
+    ultimoColor = nuevoColor;
+
+    // Actualizar el colorBox
+    colorBox.style.backgroundColor = nuevoColor;
+    colorBox.textContent = colores.find(c => c.color === nuevoColor).label;
+    statusText.textContent = `${nombreJugador}, ¡Busca el color y escanéalo!`;
+
+    // Reproducir el audio correspondiente
+    const colorId = colorBox.textContent.toLowerCase()
+      .replace('é', 'e')
+      .replace(' ', '')
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    const audio = document.getElementById(`audio-${colorId}`);
+    if (audio) {
+      audio.currentTime = 0;
+      audio.play();
+    }
+
+  } while (false); // Ejecuta solo una vez: la lógica se maneja internamente
+}
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      .then(stream => video.srcObject = stream)
+      .catch(err => console.error('No se pudo acceder a la cámara', err));
+
+    function escanear() {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+
+      function ciclo() {
+        if (!cooldownActivo && escaneando && video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+          const codigo = jsQR(imageData.data, imageData.width, imageData.height);
+
+          if (codigo) {
+  const dato = codigo.data.trim().toLowerCase();
+
+  const coloresValidos = colores.map(c => c.color.toLowerCase());
+  if (!coloresValidos.includes(dato)) {
+
+    // Si el dato no es un color válido, lo ignoramos
+    console.log("QR detectado pero no es un color válido:", dato);
+    return requestAnimationFrame(ciclo);
+  }
+
+  if (dato === colorActual.toLowerCase()) {
+    puntuacion++;
+    scoreDisplay.textContent = `Puntos: ${puntuacion}`;
+    statusText.textContent = '¡Correcto!';
+    successSound.play();
+    colorBox.classList.add('flash');
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+
+    cooldownActivo = true;
+
+    setTimeout(() => {
+      colorBox.classList.remove('flash');
+      cambiarColorAleatorio();
+      cooldownActivo = false;
+    }, 3000);
+  } else {
+    statusText.textContent = `Incorrecto. ¡Tu puntuación final es ${puntuacion} punto(s)!`;
+    errorSound.play();
+    colorBox.classList.add('fallo');
+    setTimeout(() => colorBox.classList.remove('fallo'), 1000);
+    cooldownActivo = true;
+    escaneando = false;
+    startButton.classList.remove('hidden');
+  }
+}
+
+        }
+        requestAnimationFrame(ciclo);
+      }
+      requestAnimationFrame(ciclo);
+    }
+
+    startButton.addEventListener('click', () => {
+      nombreJugador = prompt("¿Cómo se llama el niño o la niña?");
+      if (!nombreJugador) {
+        statusText.textContent = "Por favor ingresa un nombre para comenzar.";
+        return;
+      }
+      puntuacion = 0;
+      scoreDisplay.textContent = `Puntos: ${puntuacion}`;
+      cooldownActivo = false;
+      escaneando = true;
+      startButton.classList.add('hidden');
+      cambiarColorAleatorio();
+      escanear();
+    });
+  </script>
+</body>
+</html>

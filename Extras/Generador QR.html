@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generador de QR</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <style>
+    body {
+      background: #111;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: Arial;
+      height: 100vh;
+      justify-content: center;
+    }
+
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      font-size: 18px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    button {
+      cursor: pointer;
+      background: #4CAF50;
+      color: white;
+    }
+
+    #qrcode {
+      margin-top: 20px;
+      background: white;
+      padding: 10px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Generador de Código QR</h1>
+  <input type="text" id="text" placeholder="Escribe aquí (ej: green)">
+  <button onclick="generateQR()">Generar QR</button>
+  <div id="qrcode"></div>
+
+  <script>
+    function generateQR() {
+      const text = document.getElementById('text').value.trim();
+      if (!text) {
+        alert('¡Escribe algo para generar un QR!');
+        return;
+      }
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+      QRCode.toCanvas(document.createElement('canvas'), text, { width: 200 }, (error, canvas) => {
+        if (error) console.error(error);
+        qrDiv.appendChild(canvas);
+      });
+    }
+  </script>
+
+</body>
+</html>

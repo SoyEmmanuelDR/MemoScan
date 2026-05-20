@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simón Dice con Escaneo QR</title>
+  <h1>MemoScan</h1>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: #111;
+      font-family: Arial;
+      color: white;
+      height: 100vh;
+      justify-content: center;
+      position: relative;
+    }
+
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(2, 150px);
+      grid-gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      width: 150px;
+      height: 150px;
+      border: none;
+      opacity: 0.7;
+      border-radius: 15px;
+      transition: opacity 0.2s, transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    }
+
+    .btn.green { background-color: green; }
+    .btn.red { background-color: red; }
+    .btn.yellow { background-color: yellow; }
+    .btn.blue { background-color: blue; }
+
+    .btn.active {
+      opacity: 1;
+      transform: scale(0.8);
+      box-shadow: 0 0 20px 10px rgba(255, 255, 255, 0.5);
+    }
+
+    .btn.pressed {
+      transform: scale(1.2);
+      box-shadow: 0 0 25px 15px rgba(255, 255, 255, 0.7);
+    }
+
+    #start-btn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+
+    #camera {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 160px;
+      height: 120px;
+      background: black;
+      border: 2px solid white;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #camera video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="camera">
+    <video id="video" autoplay muted playsinline></video>
+  </div>
+
+  <div id="game-board">
+    <button class="btn green" data-color="green"></button>
+    <button class="btn red" data-color="red"></button>
+    <button class="btn yellow" data-color="yellow"></button>
+    <button class="btn blue" data-color="blue"></button>
+  </div>
+
+  <button id="start-btn">Iniciar Juego</button>
+  <div id="status"></div>
+
+  <audio id="next-sound" src="siguiente-nivel.ogg" preload="auto"></audio>
+
+  <script src="https://unpkg.com/jsqr/dist/jsQR.js"></script>
+
+  <script>
+    const botones = document.querySelectorAll('.btn');
+    const botonIniciar = document.getElementById('start-btn');
+    const textoEstado = document.getElementById('status');
+    const ordenColores = ['green', 'red', 'yellow', 'blue'];
+    let secuencia = [];
+    let indiceJugador = 0;
+    let estaReproduciendo = false;
+
+    const video = document.getElementById('video');
+    let enEnfriamiento = false;
+
+    function parpadearBoton(color) {
+      const btn = document.querySelector(`.btn.${color}`);
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 500);
+    }
+
+    function reproducirSecuencia() {
+      estaReproduciendo = true;
+      let i = 0;
+      const intervalo = setInterval(() => {
+        parpadearBoton(secuencia[i]);
+        i++;
+        if (i >= secuencia.length) {
+          clearInterval(intervalo);
+          estaReproduciendo = false;
+          indiceJugador = 0;
+        }
+      }, 750);
+    }
+
+    function siguienteNivel() {
+      const siguienteColor = ordenColores[Math.floor(Math.random() * 4)];
+      secuencia.push(siguienteColor);
+      textoEstado.textContent = `Nivel ${secuencia.length}`;
+      reproducirSecuencia();
+      document.getElementById('next-sound').play();
+    }
+
+    function reiniciarJuego(mensaje = '') {
+      textoEstado.textContent = mensaje || '¡Bien hecho! Nivel alcanzado: ' + secuencia.length;
+      secuencia = [];
+      indiceJugador = 0;
+      estaReproduciendo = false;
+
+      if (mensaje !== '') {
+        botonIniciar.style.display = 'inline-block';
+      }
+    }
+
+    function presionarJugador(color) {
+      if (estaReproduciendo) return;
+      const btn = document.querySelector(`.btn.${color}`);
+      btn.classList.add('pressed');
+      parpadearBoton(color);
+      setTimeout(() => btn.classList.remove('pressed'), 300);
+
+      if (color === secuencia[indiceJugador]) {
+        indiceJugador++;
+        if (indiceJugador === secuencia.length) {
+          textoEstado.textContent = '¡Correcto! Próximo nivel...';
+          setTimeout(() => {
+            siguienteNivel();
+          }, 1000);
+        }
+      } else {
+        reiniciarJuego('¡Escaneo incorrecto! Vuelve a intentarlo.');
+      }
+    }
+
+    botones.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.color;
+        presionarJugador(color);
+      });
+    });
+
+    botonIniciar.addEventListener('click', () => {
+      botonIniciar.style.display = 'none';
+      reiniciarJuego();
+      siguienteNivel();
+    });
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      .then(stream => {
+        video.srcObject = stream;
+        escanearQRCode();
+      })
+      .catch(err => {
+        console.error('Error al acceder a la cámara: ', err);
+      });
+
+    function escanearQRCode() {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+
+      function actualizar() {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+          const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+          const codigo = jsQR(imageData.data, imageData.width, imageData.height);
+
+          if (codigo && !enEnfriamiento) {
+            const datos = codigo.data.trim().toLowerCase();
+            if (ordenColores.includes(datos)) {
+              presionarJugador(datos);
+
+              enEnfriamiento = true;
+              textoEstado.textContent = `Escaneado: ${datos.toUpperCase()}`;
+              setTimeout(() => {
+                textoEstado.textContent = "Esperando escaneo...";
+                enEnfriamiento = false;
+              }, 4000);
+            } else {
+              reiniciarJuego('¡Escaneo incorrecto! Vuelve a intentarlo.');
+            }
+          }
+        }
+        requestAnimationFrame(actualizar);
+      }
+
+      requestAnimationFrame(actualizar);
+    }
+  </script>
+
+</body>
+</html>
